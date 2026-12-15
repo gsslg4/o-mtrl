@@ -76,6 +76,13 @@ fn default_roots() -> Vec<String> {
             }
         }
     }
+    #[cfg(target_os = "macos")]
+    if let Ok(home) = std::env::var("HOME") {
+        let lazer = PathBuf::from(&home).join("Library/Application Support/osu");
+        if lazer.join("client.realm").is_file() {
+            out.push(lazer.to_string_lossy().into_owned());
+        }
+    }
     if let Ok(local) = std::env::var("LOCALAPPDATA") {
         let stable = PathBuf::from(local).join("osu!").join("Songs");
         if stable.is_dir() {

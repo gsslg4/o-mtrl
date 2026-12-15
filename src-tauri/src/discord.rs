@@ -2,8 +2,12 @@ use serde::Deserialize;
 use serde_json::json;
 use std::sync::atomic::{AtomicU64, Ordering};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
-use tokio::net::windows::named_pipe::{ClientOptions, NamedPipeClient};
 use tokio::sync::Mutex;
+
+#[cfg(windows)]
+use tokio::net::windows::named_pipe::{ClientOptions, NamedPipeClient as IpcStream};
+#[cfg(unix)]
+use tokio::net::UnixStream as IpcStream;
 
 const APP_ID: &str = "1582441875112202364";
 static NONCE: AtomicU64 = AtomicU64::new(1);
@@ -21,7 +25,7 @@ pub struct TrackPresence {
 }
 
 pub struct DiscordClient {
-    pipe: Mutex<Option<NamedPipeClient>>,
+    pipe: Mutex<Option<IpcStream>>,
 }
 
 impl Default for DiscordClient {
@@ -39,6 +43,22 @@ fn pad_min_len(s: &str) -> String {
     }
 }
 
+#[cfg(windows)]
+async fn open_ipc(i: u8) -> Option<IpcStream> {
+    let path = format!(r"\\.\pipe\discord-ipc-{}", i);
+    ClientOptions::new().open(&path).ok()
+}
+
+#[cfg(unix)]
+async fn open_ipc(i: u8) -> Option<IpcStream> {
+    let dir = std::env::var("XDG_RUNTIME_DIR")
+        .or_else(|_| std::env::var("TMPDIR"))
+        .unwrap_or_else(|_| "/tmp".into());
+    let base = dir.trim_end_matches('/');
+    let path = format!("{}/discord-ipc-{}", base, i);
+    IpcStream::connect(&path).await.ok()
+}
+
 impl DiscordClient {
     pub fn new() -> Self {
         Self {
@@ -46,10 +66,9 @@ impl DiscordClient {
         }
     }
 
-    async fn connect(&self) -> Option<NamedPipeClient> {
+    async fn connect(&self) -> Option<IpcStream> {
         for i in 0..10 {
-            let path = format!(r"\\.\pipe\discord-ipc-{}", i);
-            if let Ok(mut client) = ClientOptions::new().open(&path) {
+            if let Some(mut client) = open_ipc(i).await {
                 let handshake = json!({ "v": 1, "client_id": APP_ID }).to_string();
                 if write_frame(&mut client, 0, handshake.as_bytes()).await.is_ok()
                     && read_frame(&mut client).await.is_ok()
@@ -150,7 +169,7 @@ impl DiscordClient {
     }
 }
 
-async fn write_frame(client: &mut NamedPipeClient, op: u32, payload: &[u8]) -> std::io::Result<()> {
+async fn write_frame(client: &mut IpcStream, op: u32, payload: &[u8]) -> std::io::Result<()> {
     let mut buf = Vec::with_capacity(8 + payload.len());
     buf.extend_from_slice(&op.to_le_bytes());
     buf.extend_from_slice(&(payload.len() as u32).to_le_bytes());
@@ -158,7 +177,7 @@ async fn write_frame(client: &mut NamedPipeClient, op: u32, payload: &[u8]) -> s
     client.write_all(&buf).await
 }
 
-async fn read_frame(client: &mut NamedPipeClient) -> std::io::Result<()> {
+async fn read_frame(client: &mut IpcStream) -> std::io::Result<()> {
     let mut header = [0u8; 8];
     tokio::time::timeout(
         std::time::Duration::from_secs(3),
