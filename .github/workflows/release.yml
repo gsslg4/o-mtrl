@@ -26,6 +26,7 @@ jobs:
             args: ''
 
     runs-on: ${{ matrix.platform }}
+    continue-on-error: ${{ matrix.platform == 'macos-latest' }}
     steps:
       - uses: actions/checkout@v4
 
