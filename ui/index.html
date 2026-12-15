@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <title>o!mtrl</title>
+  <link rel="stylesheet" href="md3e.css">
+  <script defer src="tauri-bridge.js"></script>
+  <script defer src="i18n.js"></script>
+  <script defer src="icons.js"></script>
+  <script defer src="nightcore.js"></script>
+  <script defer src="music.js"></script>
+  <script type="module" src="md3-theme.js"></script>
+  <script defer src="wavy-slider.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+<div class="app-shell">
+  <!-- MD3 Navigation Rail -->
+  <aside class="nav-rail">
+    <button id="home" class="rail-brand" title="o!mtrl">
+      <svg viewBox="0 0 48 48" aria-hidden="true" style="width:34px;height:34px;stroke:none">
+        <path fill="var(--md-sys-color-primary)" d="M24,2 C27.2,2 28.8,4.6 31.4,5.4 C34,6.2 36.8,4.4 39.2,6.4 C41.6,8.4 41.2,11.6 43,13.6 C44.8,15.6 47.4,16 47.8,19.2 C48.2,22.4 46.2,24.6 46.6,27.2 C47,29.8 48,32.2 46.6,35 C45.2,37.8 42.2,38.4 41.2,41 C40.2,43.6 41.2,46.4 38.6,47.6 C36,48.8 33.4,47 30.8,47.4 C28.2,47.8 26.6,48 24,47.4 C21.4,48 19.8,47.8 17.2,47.4 C14.6,47 12,48.8 9.4,47.6 C6.8,46.4 7.8,43.6 6.8,41 C5.8,38.4 2.8,37.8 1.4,35 C0,32.2 1,29.8 1.4,27.2 C1.8,24.6 -0.2,22.4 0.2,19.2 C0.6,16 3.2,15.6 5,13.6 C6.8,11.6 6.4,8.4 8.8,6.4 C11.2,4.4 14,6.2 16.6,5.4 C19.2,4.6 20.8,2 24,2 Z"/>
+        <path fill="var(--md-sys-color-on-primary)" d="M15.5,24 C15.5,22.6 16.6,21.5 18,21.5 C19.4,21.5 20.5,22.6 20.5,24 L20.5,28 C20.5,29.4 19.4,30.5 18,30.5 C16.6,30.5 15.5,29.4 15.5,28 Z M22,16.5 C22,15.1 23.1,14 24.5,14 C25.9,14 27,15.1 27,16.5 L27,31.5 C27,32.9 25.9,34 24.5,34 C23.1,34 22,32.9 22,31.5 Z M28.5,20 C28.5,18.6 29.6,17.5 31,17.5 C32.4,17.5 33.5,18.6 33.5,20 L33.5,28 C33.5,29.4 32.4,30.5 31,30.5 C29.6,30.5 28.5,29.4 28.5,28 Z"/>
+      </svg>
+    </button>
+    <div class="rail-items">
+      <button class="rail-btn active" data-page="Все"><span class="rail-pill" data-icon="library"></span><span>Библиотека</span></button>
+      <button class="rail-btn" data-page="collections"><span class="rail-pill" data-icon="collections"></span><span>Коллекции</span></button>
+      <button class="rail-btn" data-page="playlists"><span class="rail-pill" data-icon="playlists"></span><span>Плейлисты</span></button>
+      <button class="rail-btn" data-page="owc"><span class="rail-pill" data-icon="cup"></span><span>OWC</span></button>
+    </div>
+    <div class="rail-spacer"></div>
+    <button class="rail-btn" data-page="profile" id="railProfileBtn"><span class="rail-pill" id="railAvatar" data-icon="user"></span><span>Профиль</span></button>
+    <button id="online" class="rail-icon-btn" data-icon="link" title="Превью по ссылке на osu!"></button>
+    <button id="settingsBtn" class="rail-icon-btn" data-icon="folder" title="Папки с картами"></button>
+    <button id="appearanceBtn" class="rail-icon-btn" data-icon="sliders" title="Настройки MD3"></button>
+  </aside>
+
+  <div class="workspace">
+    <!-- Frameless Top App Bar -->
+    <header class="topbar" data-tauri-drag-region>
+      <span class="topbar-title" data-tauri-drag-region>o!mtrl</span>
+      <div class="spacer" data-tauri-drag-region></div>
+      <button id="miniBtn" class="tonal-chip" data-icon="list">Мини-плеер</button>
+      <div class="sys-btns">
+        <button data-win="min" data-icon="min" title="Свернуть"></button>
+        <button data-win="hide" data-icon="down" title="Скрыть в трей"></button>
+        <button data-win="quit" data-icon="close" title="Выход"></button>
+      </div>
+    </header>
+
+    <main>
+      <!-- Left MD3 Expressive Player Card -->
+      <section class="player-card">
+        <div class="player-glow"></div>
+        <div class="mini-drag-bar" data-tauri-drag-region></div>
+        <button id="expandMini" class="mini-expand-btn" data-win="full" data-icon="list" title="Вернуть библиотеку"></button>
+        <div class="art-wrap">
+          <button id="sleeve" title="Посмотреть обложку">
+            <img id="image" crossorigin="anonymous" alt="">
+            <div class="art-placeholder" data-icon="image"></div>
+          </button>
+        </div>
+
+        <div>
+          <div class="caption-row">
+            <div class="caption-text">
+              <h1 id="title">o!mtrl</h1>
+              <div id="artist">Выберите трек</div>
+            </div>
+            <button id="saveTrack" class="icon-action" data-icon="addTrack" title="В плейлист"></button>
+            <button id="like" class="icon-action" data-icon="heart" title="В любимые"></button>
+          </div>
+
+          <div class="wavy-wrap">
+            <canvas id="wavyCanvas"></canvas>
+            <div class="time-row">
+              <span id="elapsed">0:00</span>
+              <span id="duration">0:00</span>
+            </div>
+          </div>
+
+          <div class="controls-row">
+            <button id="prev" class="ctrl-tonal" data-icon="prev" title="Предыдущий"></button>
+            <button id="play" class="ctrl-fab" data-icon="play" title="Играть / пауза"></button>
+            <button id="next" class="ctrl-tonal" data-icon="next" title="Следующий"></button>
+            <button id="miniSpeed" class="mini-speed-chip" title="Скорость">1×</button>
+            <div class="mini-vol-drawer"><input id="miniVolume" type="range" min="0" max="100" value="40" aria-label="Громкость"></div>
+            <button id="miniMute" class="mini-mute-btn" data-icon="volume" title="Громкость (клик — слайдер, колесо — шаг)"></button>
+          </div>
+
+          <div class="dock-pill">
+            <button id="shuffle" class="ctrl-secondary" data-icon="shuffle" title="Перемешать"></button>
+            <button id="repeat" class="ctrl-secondary" data-icon="repeat" title="Повтор"></button>
+            <button id="dockTheme" class="ctrl-secondary" data-icon="palette" title="Светлая / Тёмная тема"></button>
+          </div>
+
+          <div class="tools-row">
+            <div id="mods" class="segmented-group" role="group" aria-label="Скорость">
+              <button id="ht" data-speed="ht">HT</button>
+              <button id="nm" class="active" data-speed="nm">1×</button>
+              <button id="dt" data-speed="dt">DT</button>
+              <button id="nc" data-speed="nc">NC</button>
+            </div>
+            <div class="vol-wrap">
+              <button id="mute" data-icon="volume" title="Звук"></button>
+              <input id="volume" type="range" min="0" max="100" value="40" aria-label="Громкость">
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right MD3 Library Pane -->
+      <section class="library-pane">
+        <div class="pane-header">
+          <button id="backBtn" class="icon-action" data-icon="back" hidden></button>
+          <h2 id="libraryTitle">Библиотека</h2>
+          <span id="count">0</span>
+          <div class="spacer"></div>
+          <button id="playListBtn" class="tonal-chip" data-icon="play" hidden>Играть</button>
+          <button id="sortBtn" class="tonal-chip" data-icon="sort"><span>Новые</span></button>
+          <button id="importBtn" class="tonal-chip" data-icon="import">.osz</button>
+          <button id="refreshBtn" class="icon-action" data-icon="refresh" title="Обновить"></button>
+        </div>
+
+        <label class="search-bar">
+          <span data-icon="search"></span>
+          <input id="query" type="search" placeholder="Трек, исполнитель или маппер" aria-label="Поиск">
+        </label>
+
+        <div id="sources" class="chips-row">
+          <button class="chip active" data-filter="Все">Все</button>
+          <button class="chip" data-filter="stable">stable</button>
+          <button class="chip" data-filter="lazer">lazer</button>
+          <button class="chip" data-filter="fav" data-icon="heart">Любимые</button>
+        </div>
+
+        <div id="owcPool" class="chips-row" hidden>
+          <select id="owcStage" class="md3-select" aria-label="Этап"></select>
+          <select id="owcMod" class="md3-select" aria-label="Мод"></select>
+          <button id="owcLocalOnly" class="chip" aria-pressed="false">На диске</button>
+        </div>
+
+        <div id="list"><p style="padding:20px;color:var(--md-sys-color-on-surface-variant)">Читаем карты…</p></div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<!-- MD3 Dialogs -->
+<dialog id="foldersDlg">
+  <button class="exit" data-icon="close"></button>
+  <h2>Папки с картами</h2>
+  <p>Выберите Songs для osu!stable или папку с client.realm для osu!lazer.</p>
+  <div id="rootsList" style="display:flex;flex-direction:column;gap:8px;margin-bottom:16px"></div>
+  <button id="addFolderBtn" class="btn-filled">Добавить папку</button>
+</dialog>
+
+<dialog id="previewDlg">
+  <button class="exit" data-icon="close"></button>
+  <h2>Превью с osu!</h2>
+  <p>Вставьте ссылку на набор карт или его ID, чтобы послушать фрагмент.</p>
+  <form id="previewForm" style="display:flex;gap:10px">
+    <input id="previewUrl" placeholder="https://osu.ppy.sh/beatmapsets/41823" required style="flex:1;height:42px;padding:0 14px;border-radius:12px;background:var(--md-sys-color-surface-container-highest);border:1px solid var(--md-sys-color-outline-variant)">
+    <button class="btn-filled">Слушать</button>
+  </form>
+  <p id="previewMsg" style="margin-top:10px"></p>
+</dialog>
+
+<dialog id="prefsDlg">
+  <button class="exit" data-icon="close"></button>
+  <h2>Настройки</h2>
+  <div class="pref-row"><span>Язык</span><select id="langSelect" class="md3-select"><option value="ru">Русский</option><option value="en">English</option><option value="ja">日本語</option></select></div>
+  <div class="pref-row"><span>Material You (цвета из обложки)</span><input id="md3Dynamic" class="md3-switch" type="checkbox" checked></div>
+  <div class="pref-row"><span>Светлая тема</span><input id="md3Light" class="md3-switch" type="checkbox"></div>
+  <div class="pref-row"><div><span>Показывать трек в Discord</span><small id="discordStatus" style="display:block;font-size:11px;color:var(--md-sys-color-primary)"></small></div><input id="discordToggle" class="md3-switch" type="checkbox"></div>
+  <div class="pref-row"><span>Ударные в Nightcore</span><input id="drumsToggle" class="md3-switch" type="checkbox" checked></div>
+</dialog>
+
+<dialog id="coverDlg" style="width:auto;max-width:92vw;padding:12px">
+  <button class="exit" data-icon="close" style="background:rgba(0,0,0,0.5);color:#fff"></button>
+  <img id="wideCover" alt="" style="max-height:82vh;max-width:86vw;border-radius:18px;display:block">
+  <button id="saveCoverBtn" class="btn-filled" style="margin-top:12px">Сохранить оригинал</button>
+</dialog>
+
+<dialog id="playlistDlg">
+  <button class="exit" data-icon="close"></button>
+  <h2>В плейлист</h2>
+  <p id="songLabel"></p>
+  <div id="myLists" style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px"></div>
+  <form id="newListForm" style="display:flex;gap:8px">
+    <input id="newListName" placeholder="Новый плейлист" required style="flex:1;height:40px;padding:0 14px;border-radius:12px;background:var(--md-sys-color-surface-container-highest);border:1px solid var(--md-sys-color-outline-variant)">
+    <button class="btn-filled">Создать</button>
+  </form>
+</dialog>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <clipPath id="md3CookieClip" clipPathUnits="objectBoundingBox">
+      <path id="md3CookiePath" d=""/>
+    </clipPath>
+  </defs>
+</svg>
+<dialog id="connectDlg">
+  <button class="exit" data-icon="close"></button>
+  <h2>Профиль osu!</h2>
+  <p>Введите ник, ID или ссылку на osu.ppy.sh/users/..., чтобы подключить профиль или найти игрока.</p>
+  <form id="connectForm" style="display:flex;flex-direction:column;gap:12px">
+    <button type="button" id="connectOsuSiteBtn" class="btn-filled" style="width:100%">Войти через сайт osu.ppy.sh</button>
+    <div style="text-align:center;font-size:12px;color:var(--md-sys-color-on-surface-variant)">или найти любого игрока по нику / ID</div>
+    <input id="connectInput" placeholder="Ник, ID или ссылка" required style="height:42px;padding:0 14px;border-radius:12px;background:var(--md-sys-color-surface-container-highest);border:1px solid var(--md-sys-color-outline-variant)">
+    <div style="display:flex;gap:8px;justify-content:flex-end">
+      <button type="button" id="connectGuestBtn" class="tonal-chip">Только посмотреть</button>
+      <button type="submit" class="tonal-chip">Мой профиль</button>
+    </div>
+  </form>
+  <p id="connectMsg" style="margin-top:10px"></p>
+</dialog>
+
+<div id="toast" hidden></div>
+<audio></audio>
+</body>
+</html>

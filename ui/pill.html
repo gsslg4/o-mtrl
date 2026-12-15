@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <title>osu!wave capsule</title>
+  <script defer src="tauri-bridge.js"></script>
+  <script defer src="icons.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; height: 100%; width: 100%;
+      background: transparent !important;
+      overflow: hidden;
+      font-family: "Segoe UI", sans-serif;
+      color: #efdfe1;
+      user-select: none;
+    }
+    #pill {
+      height: 100%; width: 100%; border-radius: 9999px; padding: 0 8px;
+      display: flex; align-items: center; justify-content: space-between; gap: 4px;
+      background: linear-gradient(145deg, #35272b, #241b1e);
+      border: 1px solid rgba(255, 177, 200, 0.35);
+    }
+    button {
+      border: none; background: none; color: #efdfe1; cursor: pointer;
+      width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; padding: 0;
+    }
+    button:hover { background: rgba(255, 177, 200, 0.18); color: #ffb1c8; }
+    svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+    :is([data-shape=play], [data-shape=pause], [data-shape=prev], [data-shape=next]) { fill: currentColor; stroke: none; }
+    [data-shape=prev] { transform: scaleX(-1); }
+    #coverBtn { width: 22px; height: 22px; overflow: hidden; background: #2d2125; }
+    #coverBtn img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    #coverBtn img:not([src]), #coverBtn img[src=""] { display: none; }
+  </style>
+</head>
+<body>
+<div id="pill">
+  <button id="coverBtn" title="Открыть библиотеку"><img id="barCover" alt=""></button>
+  <button id="barPrev" data-icon="prev" title="Предыдущий"></button>
+  <button id="barPlay" data-icon="play" title="Играть / пауза"></button>
+  <button id="barNext" data-icon="next" title="Следующий"></button>
+  <button id="barMini" data-icon="list" title="Мини-плеер"></button>
+</div>
+<script>
+  window.addEventListener('DOMContentLoaded', () => {
+    try {
+      for (const el of document.querySelectorAll('[data-icon]')) {
+        el.innerHTML = icon(el.dataset.icon);
+      }
+      const b = window.tauriBridge;
+      if (!b) return;
+      document.getElementById('coverBtn').onclick = () => b.pillAction('full');
+      document.getElementById('barMini').onclick = () => b.pillAction('mini');
+      document.getElementById('barPrev').onclick = () => b.pillAction('prev');
+      document.getElementById('barPlay').onclick = () => b.pillAction('play');
+      document.getElementById('barNext').onclick = () => b.pillAction('next');
+      b.on('pill-media', (state) => {
+        if (!state) return;
+        document.getElementById('barPlay').innerHTML = icon(state.playing ? 'pause' : 'play');
+        const img = document.getElementById('barCover');
+        if (state.cover) img.src = state.cover;
+        else img.removeAttribute('src');
+      });
+    } catch (e) { console.error(e); }
+  });
+</script>
+</body>
+</html>
