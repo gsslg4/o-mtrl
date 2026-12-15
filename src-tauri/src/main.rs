@@ -83,6 +83,24 @@ fn default_roots() -> Vec<String> {
             out.push(lazer.to_string_lossy().into_owned());
         }
     }
+    #[cfg(target_os = "linux")]
+    if let Ok(home) = std::env::var("HOME") {
+        let mut candidates = vec![
+            PathBuf::from(&home).join(".local/share/osu"),
+            PathBuf::from(&home).join(".var/app/sh.ppy.osu/data/osu"),
+        ];
+        if let Ok(xdg) = std::env::var("XDG_DATA_HOME") {
+            candidates.insert(0, PathBuf::from(xdg).join("osu"));
+        }
+        for lazer in candidates {
+            if lazer.join("client.realm").is_file() {
+                let s = lazer.to_string_lossy().into_owned();
+                if !out.iter().any(|x: &String| x == &s) {
+                    out.push(s);
+                }
+            }
+        }
+    }
     if let Ok(local) = std::env::var("LOCALAPPDATA") {
         let stable = PathBuf::from(local).join("osu!").join("Songs");
         if stable.is_dir() {

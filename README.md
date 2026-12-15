@@ -29,10 +29,12 @@ material design 3 expressive music player for your local **osu!stable** and **os
 
 ## build from source
 
-requirements on windows:
+requirements:
 - [rust](https://rustup.rs/)
 - [node.js](https://nodejs.org/) (v20+)
-- microsoft edge webview2 (pre-installed on windows 11)
+- windows: microsoft edge webview2 (pre-installed on windows 11)
+- linux (debian/ubuntu): `libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libssl-dev libgtk-3-dev`
+- macos: xcode command line tools (`xcode-select --install`)
 
 ```powershell
 npm install
