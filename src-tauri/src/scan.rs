@@ -225,14 +225,24 @@ fn scan_lazer(root: &Path) -> Result<LazerOutput, String> {
     let temp_script = std::env::temp_dir().join("omtrl-lazer-scan.cjs");
     fs::write(&temp_script, script).map_err(|e| e.to_string())?;
 
-    let realm_candidates = [
-        r"C:\Users\gsslg4\Documents\t3code\osu-wave-ref\node_modules\realm",
-        r"C:\Users\gsslg4\Documents\t3code\osu-wave-md3\node_modules\realm",
+    let mut realm_candidates: Vec<PathBuf> = vec![
+        PathBuf::from(r"C:\Users\gsslg4\Documents\t3code\osu-wave-ref\node_modules\realm"),
+        PathBuf::from(r"C:\Users\gsslg4\Documents\t3code\osu-wave-md3\node_modules\realm"),
     ];
+    if let Ok(exe) = std::env::current_exe() {
+        if let Some(dir) = exe.parent() {
+            realm_candidates.push(dir.join("realm"));
+            realm_candidates.push(dir.join("node_modules").join("realm"));
+        }
+    }
+    if let Ok(home) = std::env::var("HOME") {
+        realm_candidates.push(PathBuf::from(&home).join("node_modules/realm"));
+        realm_candidates.push(PathBuf::from(&home).join(".local/lib/node_modules/realm"));
+    }
     let realm_path = realm_candidates
         .iter()
-        .find(|p| Path::new(p).exists())
-        .ok_or_else(|| "realm module not found".to_string())?;
+        .find(|p| p.exists())
+        .ok_or_else(|| "realm module not found for osu!lazer".to_string())?;
 
     let mut cmd = Command::new("node");
     cmd.arg(&temp_script)

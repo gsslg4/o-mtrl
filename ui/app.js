@@ -902,6 +902,11 @@
     const cached = await bridge.library('cache').catch(() => null);
     if (cached) applyLibrary(cached);
     const fresh = await bridge.library('refresh').catch(() => null);
-    if (fresh) applyLibrary(fresh);
+    if (fresh) {
+      applyLibrary(fresh);
+      if (fresh.warnings?.length) toast(fresh.warnings[0]);
+    } else if (!cached) {
+      applyLibrary({ tracks: [], collections: [], roots: [] });
+    }
   })();
 })();
