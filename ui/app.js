@@ -151,7 +151,7 @@
       btn.classList.toggle('active', btn.dataset.speed === s);
     }
     if ($('miniSpeed')) $('miniSpeed').textContent = speedLabels[s] || '1×';
-    if (ncEngine) ncEngine.set(s === 'nc');
+    if (ncEngine) ncEngine.enable(s === 'nc');
     syncPresence();
   }
   if ($('miniSpeed')) {
