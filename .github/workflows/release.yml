@@ -16,8 +16,10 @@ jobs:
       matrix:
         include:
           - platform: macos-latest
+            name: macos-universal
             args: --target universal-apple-darwin
           - platform: windows-latest
+            name: windows-x64
             args: ''
 
     runs-on: ${{ matrix.platform }}
@@ -37,14 +39,32 @@ jobs:
           workspaces: './src-tauri -> target'
 
       - run: npm ci
+      - run: npx tauri build ${{ matrix.args }}
 
-      - uses: tauri-apps/tauri-action@v0
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/upload-artifact@v4
         with:
-          tagName: v__VERSION__
-          releaseName: 'o!mtrl v__VERSION__'
-          releaseBody: 'automated build for macOS (universal) and Windows.'
-          releaseDraft: true
-          prerelease: false
-          args: ${{ matrix.args }}
+          name: ${{ matrix.name }}
+          path: |
+            src-tauri/target/**/release/bundle/dmg/*.dmg
+            src-tauri/target/**/release/bundle/macos/*.app
+            src-tauri/target/release/bundle/msi/*.msi
+            src-tauri/target/release/bundle/nsis/*.exe
+            src-tauri/target/release/o-mtrl.exe
+
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            artifacts/**/*.dmg
+            artifacts/**/*.msi
+            artifacts/**/*.exe
+          draft: false
+          generate_release_notes: true
