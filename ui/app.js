@@ -447,10 +447,10 @@
       $('count').textContent = '';
       listEl.onscroll = null;
 
-      const totalSec = Object.values(stats.tracks || {}).reduce((s, t) => s + (t.seconds || 0), 0);
+      const totalSec = Object.values(stats.tracks || {}).reduce((s, t) => s + (t.time ?? t.seconds ?? 0), 0);
       const totalHours = totalSec >= 3600 ? `${(totalSec / 3600).toFixed(1)} ч` : `${Math.round(totalSec / 60)} мин`;
       const trackCount = Object.keys(stats.tracks || {}).length;
-      const topTracks = Object.values(stats.tracks || {}).sort((a, b) => (b.plays || 0) - (a.plays || 0) || (b.seconds || 0) - (a.seconds || 0)).slice(0, 8);
+      const topTracks = Object.values(stats.tracks || {}).sort((a, b) => (b.plays || 0) - (a.plays || 0) || (b.time ?? b.seconds ?? 0) - (a.time ?? a.seconds ?? 0)).slice(0, 8);
       const days = [];
       for (let i = 6; i >= 0; i--) {
         const d = new Date(Date.now() - i * 86400000);
