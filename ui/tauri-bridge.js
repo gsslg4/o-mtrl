@@ -3,10 +3,18 @@
   const { invoke, convertFileSrc } = window.__TAURI__.core;
   const { listen } = window.__TAURI__.event;
 
+  let localMediaPort = 0;
+  if (navigator.userAgent.includes('Linux')) {
+    invoke('media_port').then((p) => { localMediaPort = p || 0; }).catch(() => {});
+  }
+
   function toAssetUrl(path) {
     if (!path) return '';
     if (path.startsWith('http://') || path.startsWith('https://') || path.startsWith('asset://')) {
       return path;
+    }
+    if (localMediaPort) {
+      return `http://127.0.0.1:${localMediaPort}/?p=${encodeURIComponent(path)}`;
     }
     return convertFileSrc(path);
   }

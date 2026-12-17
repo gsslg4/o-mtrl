@@ -359,6 +359,52 @@ async fn preview_beatmap(id: String) -> Result<Option<PreviewTrack>, String> {
                 let body = &part[gt + 1..gt + 1 + end];
                 if let Ok(v) = serde_json::from_str::<Value>(body) {
                     if v.get("id").and_then(|x| x.as_i64()) == Some(set_id) {
+                        let cache_dir = std::env::temp_dir();
+                        let mut audio_path = ["mp3", "ogg", "wav", "flac"]
+                            .iter()
+                            .map(|ext| cache_dir.join(format!("omtrl-owc-{}.{}", set_id, ext)))
+                            .find(|p| p.is_file());
+
+                        if audio_path.is_none() {
+                            let dl_client = reqwest::Client::builder()
+                                .timeout(std::time::Duration::from_secs(60))
+                                .build()
+                                .unwrap_or_else(|_| client.clone());
+                            for mirror in [
+                                format!("https://catboy.best/d/{}", set_id),
+                                format!("https://api.nerinyan.moe/d/{}", set_id),
+                            ] {
+                                if let Ok(resp) = dl_client.get(&mirror).send().await {
+                                    if resp.status().is_success() {
+                                        if let Ok(bytes) = resp.bytes().await {
+                                            if let Some(extracted) = extract_osz_audio(&bytes, set_id, &cache_dir) {
+                                                audio_path = Some(extracted);
+                                                break;
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        if audio_path.is_none() {
+                            let preview_url = format!("https://b.ppy.sh/preview/{}.mp3", set_id);
+                            let fallback_path = cache_dir.join(format!("omtrl-preview-{}.mp3", set_id));
+                            if !fallback_path.is_file() {
+                                if let Ok(resp) = client.get(&preview_url).send().await {
+                                    if let Ok(bytes) = resp.bytes().await {
+                                        let _ = fs::write(&fallback_path, &bytes);
+                                    }
+                                }
+                            }
+                            if fallback_path.is_file() {
+                                audio_path = Some(fallback_path);
+                            }
+                        }
+
+                        let audio = audio_path
+                            .map(|p| p.to_string_lossy().into_owned())
+                            .unwrap_or_else(|| format!("https://b.ppy.sh/preview/{}.mp3", set_id));
                         return Ok(Some(PreviewTrack {
                             artist: v
                                 .get("artist")
@@ -377,7 +423,7 @@ async fn preview_beatmap(id: String) -> Result<Option<PreviewTrack>, String> {
                                 .into(),
                             set_id,
                             source: "превью".into(),
-                            audio: format!("https://b.ppy.sh/preview/{}.mp3", set_id),
+                            audio,
                             cover: format!(
                                 "https://assets.ppy.sh/beatmaps/{}/covers/cover.jpg",
                                 set_id
@@ -389,6 +435,45 @@ async fn preview_beatmap(id: String) -> Result<Option<PreviewTrack>, String> {
         }
     }
     Ok(None)
+}
+
+fn extract_osz_audio(bytes: &[u8], set_id: i64, cache_dir: &std::path::Path) -> Option<PathBuf> {
+    use std::io::Read;
+    let mut archive = zip::ZipArchive::new(std::io::Cursor::new(bytes)).ok()?;
+    let mut audio_name: Option<String> = None;
+    for i in 0..archive.len() {
+        let mut file = archive.by_index(i).ok()?;
+        if file.name().to_lowercase().ends_with(".osu") {
+            let mut text = String::new();
+            let _ = file.read_to_string(&mut text);
+            for line in text.lines() {
+                if let Some(rest) = line.strip_prefix("AudioFilename:") {
+                    audio_name = Some(rest.trim().to_string());
+                    break;
+                }
+            }
+            if audio_name.is_some() {
+                break;
+            }
+        }
+    }
+    let target = audio_name?;
+    for i in 0..archive.len() {
+        let mut file = archive.by_index(i).ok()?;
+        if file.name().eq_ignore_ascii_case(&target) {
+            let ext = std::path::Path::new(&target)
+                .extension()
+                .and_then(|e| e.to_str())
+                .unwrap_or("mp3")
+                .to_lowercase();
+            let out_path = cache_dir.join(format!("omtrl-owc-{}.{}", set_id, ext));
+            let mut data = Vec::new();
+            file.read_to_end(&mut data).ok()?;
+            fs::write(&out_path, &data).ok()?;
+            return Some(out_path);
+        }
+    }
+    None
 }
 
 #[tauri::command]
@@ -576,6 +661,112 @@ async fn pill_action(app: AppHandle, state: State<'_, AppState>, id: String, val
     Ok(())
 }
 
+static MEDIA_PORT: std::sync::OnceLock<u16> = std::sync::OnceLock::new();
+
+#[tauri::command]
+fn media_port() -> u16 {
+    *MEDIA_PORT.get().unwrap_or(&0)
+}
+
+async fn serve_media(mut stream: tokio::net::TcpStream) {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    let mut buf = [0u8; 4096];
+    let n = match stream.read(&mut buf).await {
+        Ok(n) if n > 0 => n,
+        _ => return,
+    };
+    let req = String::from_utf8_lossy(&buf[..n]);
+    let first_line = req.lines().next().unwrap_or("");
+    let raw_target = first_line.split_whitespace().nth(1).unwrap_or("");
+    let encoded_path = raw_target.split("p=").nth(1).unwrap_or("");
+    let decoded_path = percent_decode(encoded_path);
+    let path = std::path::Path::new(&decoded_path);
+    if !path.is_file() {
+        let _ = stream
+            .write_all(b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n")
+            .await;
+        return;
+    }
+    let data = match tokio::fs::read(path).await {
+        Ok(d) => d,
+        Err(_) => {
+            let _ = stream
+                .write_all(b"HTTP/1.1 500 Internal Server Error\r\nContent-Length: 0\r\n\r\n")
+                .await;
+            return;
+        }
+    };
+    let ext = path
+        .extension()
+        .and_then(|e| e.to_str())
+        .unwrap_or("")
+        .to_lowercase();
+    let mime = match ext.as_str() {
+        "mp3" => "audio/mpeg",
+        "ogg" => "audio/ogg",
+        "flac" => "audio/flac",
+        "wav" => "audio/wav",
+        "png" => "image/png",
+        "jpg" | "jpeg" => "image/jpeg",
+        "webp" => "image/webp",
+        _ => "application/octet-stream",
+    };
+    let total = data.len();
+    let range_hdr = req
+        .lines()
+        .find(|l| l.to_ascii_lowercase().starts_with("range:"))
+        .and_then(|l| l.split('=').nth(1));
+    if let Some(r) = range_hdr {
+        let mut parts = r.trim().split('-');
+        let start = parts.next().and_then(|s| s.parse::<usize>().ok()).unwrap_or(0);
+        let end = parts
+            .next()
+            .and_then(|s| if s.is_empty() { None } else { s.parse::<usize>().ok() })
+            .unwrap_or(total.saturating_sub(1))
+            .min(total.saturating_sub(1));
+        if start <= end && end < total {
+            let slice = &data[start..=end];
+            let hdr = format!(
+                "HTTP/1.1 206 Partial Content\r\nContent-Type: {}\r\nContent-Length: {}\r\nContent-Range: bytes {}-{}/{}\r\nAccept-Ranges: bytes\r\nAccess-Control-Allow-Origin: *\r\nConnection: close\r\n\r\n",
+                mime,
+                slice.len(),
+                start,
+                end,
+                total
+            );
+            let _ = stream.write_all(hdr.as_bytes()).await;
+            let _ = stream.write_all(slice).await;
+            return;
+        }
+    }
+    let hdr = format!(
+        "HTTP/1.1 200 OK\r\nContent-Type: {}\r\nContent-Length: {}\r\nAccept-Ranges: bytes\r\nAccess-Control-Allow-Origin: *\r\nConnection: close\r\n\r\n",
+        mime, total
+    );
+    let _ = stream.write_all(hdr.as_bytes()).await;
+    let _ = stream.write_all(&data).await;
+}
+
+fn percent_decode(s: &str) -> String {
+    let bytes = s.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] == b'%' && i + 2 < bytes.len() {
+            if let Ok(hex) = std::str::from_utf8(&bytes[i + 1..i + 3]) {
+                if let Ok(v) = u8::from_str_radix(hex, 16) {
+                    out.push(v);
+                    i += 3;
+                    continue;
+                }
+            }
+        }
+        out.push(bytes[i]);
+        i += 1;
+    }
+    String::from_utf8_lossy(&out).into_owned()
+}
+
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
@@ -587,6 +778,21 @@ fn main() {
             ..Default::default()
         })
         .setup(|app| {
+            if let Ok(listener) = std::net::TcpListener::bind("127.0.0.1:0") {
+                if let Ok(addr) = listener.local_addr() {
+                    let _ = MEDIA_PORT.set(addr.port());
+                    let _ = listener.set_nonblocking(true);
+                    tauri::async_runtime::spawn(async move {
+                        if let Ok(async_listener) = tokio::net::TcpListener::from_std(listener) {
+                            loop {
+                                if let Ok((stream, _)) = async_listener.accept().await {
+                                    tokio::spawn(serve_media(stream));
+                                }
+                            }
+                        }
+                    });
+                }
+            }
             let prev_item = MenuItem::with_id(app, "prev", "Previous", true, None::<&str>)?;
             let play_item = MenuItem::with_id(app, "play", "Play / Pause", true, None::<&str>)?;
             let next_item = MenuItem::with_id(app, "next", "Next", true, None::<&str>)?;
@@ -658,6 +864,7 @@ fn main() {
             window_cmd,
             status_sync,
             pill_action,
+            media_port,
         ])
         .run(tauri::generate_context!())
         .expect("error while running o!mtrl");

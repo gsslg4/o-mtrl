@@ -225,10 +225,7 @@ fn scan_lazer(root: &Path) -> Result<LazerOutput, String> {
     let temp_script = std::env::temp_dir().join("omtrl-lazer-scan.cjs");
     fs::write(&temp_script, script).map_err(|e| e.to_string())?;
 
-    let mut realm_candidates: Vec<PathBuf> = vec![
-        PathBuf::from(r"C:\Users\gsslg4\Documents\t3code\osu-wave-ref\node_modules\realm"),
-        PathBuf::from(r"C:\Users\gsslg4\Documents\t3code\osu-wave-md3\node_modules\realm"),
-    ];
+    let mut realm_candidates: Vec<PathBuf> = Vec::new();
     if let Ok(exe) = std::env::current_exe() {
         if let Some(dir) = exe.parent() {
             realm_candidates.push(dir.join("realm"));
@@ -242,20 +239,85 @@ fn scan_lazer(root: &Path) -> Result<LazerOutput, String> {
     let realm_path = realm_candidates
         .iter()
         .find(|p| p.exists())
-        .ok_or_else(|| "realm module not found for osu!lazer".to_string())?;
+        .ok_or_else(|| "LAZER_REALM_MISSING".to_string())?;
 
     let mut cmd = Command::new("node");
     cmd.arg(&temp_script)
         .arg(root.to_string_lossy().as_ref())
         .arg(realm_path);
+    #[cfg(target_os = "linux")]
+    cmd.env_remove("LD_LIBRARY_PATH");
     #[cfg(windows)]
     cmd.creation_flags(0x08000000); // CREATE_NO_WINDOW
 
-    let output = cmd.output().map_err(|e| e.to_string())?;
+    let output = cmd.output().map_err(|e| {
+        if e.kind() == std::io::ErrorKind::NotFound {
+            "LAZER_NODE_MISSING".to_string()
+        } else {
+            e.to_string()
+        }
+    })?;
     if !output.status.success() {
         return Err(String::from_utf8_lossy(&output.stderr).into_owned());
     }
-    serde_json::from_slice(&output.stdout).map_err(|e| e.to_string())
+    let mut parsed: LazerOutput =
+        serde_json::from_slice(&output.stdout).map_err(|e| e.to_string())?;
+    #[cfg(target_os = "linux")]
+    {
+        for t in &mut parsed.tracks {
+            t.audio = ensure_lazer_ext(&t.audio, "mp3");
+            if let Some(ref c) = t.cover {
+                t.cover = Some(ensure_lazer_ext(c, "jpg"));
+            }
+        }
+    }
+    Ok(parsed)
+}
+
+#[cfg(target_os = "linux")]
+fn ensure_lazer_ext(src: &str, default_ext: &str) -> String {
+    use std::io::Read;
+    let src_path = Path::new(src);
+    if src_path.extension().is_some() || !src_path.is_file() {
+        return src.to_string();
+    }
+    let mut buf = [0u8; 12];
+    let n = fs::File::open(src_path)
+        .and_then(|mut f| f.read(&mut buf))
+        .unwrap_or(0);
+    let b = &buf[..n];
+    let ext = if b.starts_with(b"ID3") || (b.len() >= 2 && b[0] == 0xFF && (b[1] & 0xE0) == 0xE0) {
+        "mp3"
+    } else if b.starts_with(b"OggS") {
+        "ogg"
+    } else if b.starts_with(b"fLaC") {
+        "flac"
+    } else if b.starts_with(b"RIFF") && b.len() >= 12 && &b[8..12] == b"WEBP" {
+        "webp"
+    } else if b.starts_with(b"RIFF") {
+        "wav"
+    } else if b.starts_with(b"\x89PNG") {
+        "png"
+    } else if b.starts_with(b"\xFF\xD8\xFF") {
+        "jpg"
+    } else {
+        default_ext
+    };
+    let cache_dir = std::env::temp_dir().join("omtrl-lazer-cache");
+    let _ = fs::create_dir_all(&cache_dir);
+    let name = src_path
+        .file_name()
+        .map(|s| s.to_string_lossy().into_owned())
+        .unwrap_or_else(|| "file".into());
+    let dst = cache_dir.join(format!("{}.{}", name, ext));
+    if !dst.exists() {
+        let _ = std::os::unix::fs::symlink(src_path, &dst);
+    }
+    if dst.exists() {
+        dst.to_string_lossy().into_owned()
+    } else {
+        src.to_string()
+    }
 }
 
 pub fn scan_all(roots: &[String], downloads_dir: Option<&Path>) -> LibraryResult {

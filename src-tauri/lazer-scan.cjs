@@ -106,9 +106,8 @@ try {
     };
   });
 
-  process.stdout.write(JSON.stringify({ tracks, collections }));
+  process.stdout.write(JSON.stringify({ tracks, collections }), () => process.exit(0));
 } finally {
   try { db?.close(); } catch {}
   try { fs.rmSync(temp, { recursive: true, force: true }); } catch {}
 }
-process.exit(0);
