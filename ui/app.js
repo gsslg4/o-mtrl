@@ -913,7 +913,7 @@
             ? 'npm install --prefix %USERPROFILE% realm'
             : 'npm install --prefix ~ realm';
           const hint = w.includes('LAZER_NODE_MISSING')
-            ? `Для osu!lazer нужен Node.js и realm. Установи Node.js (${isWin ? 'winget install OpenJS.NodeJS' : isMac ? 'brew install node' : 'sudo apt install nodejs npm'}) и затем: ${cmd}`
+            ? `Для osu!lazer нужен Node.js и realm. Установи Node.js (${isWin ? 'winget install OpenJS.NodeJS' : isMac ? 'brew install node' : 'pacman -S nodejs npm / apt install nodejs npm'}) и затем: ${cmd}`
             : `Для чтения osu!lazer установи realm: ${cmd}`;
           toast(hint);
         } else {
