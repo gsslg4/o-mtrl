@@ -69,12 +69,12 @@
     return `${m}:${sec < 10 ? '0' : ''}${sec}`;
   };
 
-  function toast(msg) {
+  function toast(msg, duration = 2600) {
     const el = $('toast');
     el.textContent = msg;
     el.hidden = false;
     clearTimeout(toast.t);
-    toast.t = setTimeout(() => { el.hidden = true; }, 2600);
+    toast.t = setTimeout(() => { el.hidden = true; }, duration);
   }
 
   // Wavy MD3 Expressive Progress Bar
@@ -915,9 +915,9 @@
           const hint = w.includes('LAZER_NODE_MISSING')
             ? `Для osu!lazer нужен Node.js и realm. Установи Node.js (${isWin ? 'winget install OpenJS.NodeJS' : isMac ? 'brew install node' : 'pacman -S nodejs npm / apt install nodejs npm'}) и затем: ${cmd}`
             : `Для чтения osu!lazer установи realm: ${cmd}`;
-          toast(hint);
+          toast(hint, 15000);
         } else {
-          toast(w);
+          toast(w, 10000);
         }
       }
     } else if (!cached) {
