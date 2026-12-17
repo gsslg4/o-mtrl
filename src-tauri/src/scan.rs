@@ -245,6 +245,8 @@ fn scan_lazer(root: &Path) -> Result<LazerOutput, String> {
     cmd.arg(&temp_script)
         .arg(root.to_string_lossy().as_ref())
         .arg(realm_path);
+    #[cfg(target_os = "linux")]
+    cmd.env_remove("LD_LIBRARY_PATH");
     #[cfg(windows)]
     cmd.creation_flags(0x08000000); // CREATE_NO_WINDOW
 
