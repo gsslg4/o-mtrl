@@ -898,6 +898,13 @@
     if (p.id === 'next') $('next').click();
   });
 
+  if ('mediaSession' in navigator) {
+    navigator.mediaSession.setActionHandler('play', () => $('play').click());
+    navigator.mediaSession.setActionHandler('pause', () => $('play').click());
+    navigator.mediaSession.setActionHandler('previoustrack', () => $('prev').click());
+    navigator.mediaSession.setActionHandler('nexttrack', () => $('next').click());
+  }
+
   // Boot
   (async () => {
     bridge.catalogue().then((rows) => {

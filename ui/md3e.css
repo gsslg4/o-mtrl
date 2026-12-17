@@ -398,8 +398,8 @@ body:not(.playing) #sleeve {
   color: var(--md-sys-color-on-secondary-container);
 }
 .ctrl-fab {
-  width: 84px;
-  height: 70px;
+  width: 72px;
+  height: 72px;
   border-radius: 50%;
   background: var(--md-sys-color-on-surface);
   color: var(--md-sys-color-surface);
