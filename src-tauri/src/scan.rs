@@ -239,7 +239,7 @@ fn scan_lazer(root: &Path) -> Result<LazerOutput, String> {
     let realm_path = realm_candidates
         .iter()
         .find(|p| p.exists())
-        .ok_or_else(|| "realm module not found for osu!lazer".to_string())?;
+        .ok_or_else(|| "LAZER_REALM_MISSING".to_string())?;
 
     let mut cmd = Command::new("node");
     cmd.arg(&temp_script)
@@ -248,7 +248,13 @@ fn scan_lazer(root: &Path) -> Result<LazerOutput, String> {
     #[cfg(windows)]
     cmd.creation_flags(0x08000000); // CREATE_NO_WINDOW
 
-    let output = cmd.output().map_err(|e| e.to_string())?;
+    let output = cmd.output().map_err(|e| {
+        if e.kind() == std::io::ErrorKind::NotFound {
+            "LAZER_NODE_MISSING".to_string()
+        } else {
+            e.to_string()
+        }
+    })?;
     if !output.status.success() {
         return Err(String::from_utf8_lossy(&output.stderr).into_owned());
     }

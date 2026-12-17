@@ -904,7 +904,22 @@
     const fresh = await bridge.library('refresh').catch(() => null);
     if (fresh) {
       applyLibrary(fresh);
-      if (fresh.warnings?.length) toast(fresh.warnings[0]);
+      if (fresh.warnings?.length) {
+        const w = fresh.warnings[0];
+        if (w.includes('LAZER_REALM_MISSING') || w.includes('LAZER_NODE_MISSING')) {
+          const isWin = navigator.userAgent.includes('Windows');
+          const isMac = navigator.userAgent.includes('Mac');
+          const cmd = isWin
+            ? 'npm install --prefix %USERPROFILE% realm'
+            : 'npm install --prefix ~ realm';
+          const hint = w.includes('LAZER_NODE_MISSING')
+            ? `Для osu!lazer нужен Node.js и realm. Установи Node.js (${isWin ? 'winget install OpenJS.NodeJS' : isMac ? 'brew install node' : 'sudo apt install nodejs npm'}) и затем: ${cmd}`
+            : `Для чтения osu!lazer установи realm: ${cmd}`;
+          toast(hint);
+        } else {
+          toast(w);
+        }
+      }
     } else if (!cached) {
       applyLibrary({ tracks: [], collections: [], roots: [] });
     }

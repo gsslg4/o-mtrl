@@ -25,6 +25,8 @@ jobs:
             name: windows-x64
           - platform: ubuntu-22.04
             name: linux-x64
+          - platform: macos-latest
+            name: macos-arm64
 
     runs-on: ${{ matrix.platform }}
     steps:
@@ -58,6 +60,7 @@ jobs:
             src-tauri/target/release/o-mtrl.exe
             src-tauri/target/release/bundle/deb/*.deb
             src-tauri/target/release/bundle/appimage/*.AppImage
+            src-tauri/target/release/bundle/dmg/*.dmg
 
   release:
     needs: build
@@ -76,5 +79,6 @@ jobs:
             artifacts/**/*.exe
             artifacts/**/*.deb
             artifacts/**/*.AppImage
+            artifacts/**/*.dmg
           draft: false
           generate_release_notes: true
