@@ -359,6 +359,20 @@ async fn preview_beatmap(id: String) -> Result<Option<PreviewTrack>, String> {
                 let body = &part[gt + 1..gt + 1 + end];
                 if let Ok(v) = serde_json::from_str::<Value>(body) {
                     if v.get("id").and_then(|x| x.as_i64()) == Some(set_id) {
+                        let preview_url = format!("https://b.ppy.sh/preview/{}.mp3", set_id);
+                        let cache_path = std::env::temp_dir().join(format!("omtrl-preview-{}.mp3", set_id));
+                        if !cache_path.is_file() {
+                            if let Ok(resp) = client.get(&preview_url).send().await {
+                                if let Ok(bytes) = resp.bytes().await {
+                                    let _ = fs::write(&cache_path, &bytes);
+                                }
+                            }
+                        }
+                        let audio = if cache_path.is_file() {
+                            cache_path.to_string_lossy().into_owned()
+                        } else {
+                            preview_url
+                        };
                         return Ok(Some(PreviewTrack {
                             artist: v
                                 .get("artist")
@@ -373,11 +387,12 @@ async fn preview_beatmap(id: String) -> Result<Option<PreviewTrack>, String> {
                             mapper: v
                                 .get("creator")
                                 .and_then(|x| x.as_str())
+                                .and_then(|x| x.as_str())
                                 .unwrap_or("")
                                 .into(),
                             set_id,
                             source: "превью".into(),
-                            audio: format!("https://b.ppy.sh/preview/{}.mp3", set_id),
+                            audio,
                             cover: format!(
                                 "https://assets.ppy.sh/beatmaps/{}/covers/cover.jpg",
                                 set_id
