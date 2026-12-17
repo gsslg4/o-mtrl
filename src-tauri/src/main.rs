@@ -387,7 +387,6 @@ async fn preview_beatmap(id: String) -> Result<Option<PreviewTrack>, String> {
                             mapper: v
                                 .get("creator")
                                 .and_then(|x| x.as_str())
-                                .and_then(|x| x.as_str())
                                 .unwrap_or("")
                                 .into(),
                             set_id,
