@@ -51,12 +51,25 @@ async fn open_ipc(i: u8) -> Option<IpcStream> {
 
 #[cfg(unix)]
 async fn open_ipc(i: u8) -> Option<IpcStream> {
-    let dir = std::env::var("XDG_RUNTIME_DIR")
-        .or_else(|_| std::env::var("TMPDIR"))
-        .unwrap_or_else(|_| "/tmp".into());
-    let base = dir.trim_end_matches('/');
-    let path = format!("{}/discord-ipc-{}", base, i);
-    IpcStream::connect(&path).await.ok()
+    let mut dirs = Vec::new();
+    if let Ok(xdg) = std::env::var("XDG_RUNTIME_DIR") {
+        let base = xdg.trim_end_matches('/');
+        dirs.push(base.to_string());
+        dirs.push(format!("{}/app/com.discordapp.Discord", base));
+        dirs.push(format!("{}/app/dev.vencord.Vesktop", base));
+        dirs.push(format!("{}/snap.discord", base));
+    }
+    if let Ok(tmp) = std::env::var("TMPDIR") {
+        dirs.push(tmp.trim_end_matches('/').to_string());
+    }
+    dirs.push("/tmp".into());
+    for base in dirs {
+        let path = format!("{}/discord-ipc-{}", base, i);
+        if let Ok(stream) = IpcStream::connect(&path).await {
+            return Some(stream);
+        }
+    }
+    None
 }
 
 impl DiscordClient {
