@@ -1,6 +1,6 @@
 # o!mtrl
 
-material design 3 expressive music player for your local **osu!stable** and **osu!lazer** beatmaps on windows — built with **rust + tauri v2** (no electron).
+material design 3 expressive music player for your local **osu!stable** and **osu!lazer** beatmaps on windows & linux — built with **rust + tauri v2** (no electron).
 
 ## features
 
@@ -23,7 +23,9 @@ material design 3 expressive music player for your local **osu!stable** and **os
 - **nightcore drums & speed mods**
   - `ht` (0.75×), `1×`, `dt` (1.5×), and `nc` (1.5× with pitch shift and beatmap timing-point drums)
 - **discord rich presence**
-  - native windows named pipe rpc (`listening to o!mtrl`) with track title, artist, cover art, and live timestamps
+  - native windows named pipe & unix/linux ipc socket rpc (including flatpak, snap, and vesktop) with track title, artist, cover art, and live timestamps
+- **media keys**
+  - os media session integration for hardware media keys and system media controls
 - **localization**
   - русский, english, 日本語
 
